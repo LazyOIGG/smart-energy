@@ -16,7 +16,7 @@ export default defineConfig({
     }
   },
   server: {
-    port: 8086,
+    port: 9091,
     host: 'localhost',
     open: false,
   }
