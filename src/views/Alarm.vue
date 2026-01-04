@@ -32,7 +32,11 @@
       <el-table-column prop="deviceId" label="设备ID" width="100" />
 
       <el-table-column prop="deviceSn" label="设备SN" min-width="180" />
-      <el-table-column prop="deviceName" label="设备名称" min-width="160" />
+      <el-table-column prop="deviceName" label="设备名称" min-width="160">
+        <template #default="{ row }">
+          <span>{{ row.deviceName || "-" }}</span>
+        </template>
+      </el-table-column>
 
       <el-table-column prop="alarmType" label="告警类型" width="160">
         <template #default="{ row }">
@@ -51,18 +55,55 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import { listAlarms, listAlarmsByDevice, listAlarmsBySn } from "@/api/alarm";
+import { getDevice } from "@/api/device";
 
 const alarmList = ref([]);
 
 const sn = ref("");
 const deviceId = ref(null);
 
+// 设备名称缓存，避免重复请求
+const deviceNameCache = new Map();
+
+const fillDeviceNames = async (list) => {
+  const tasks = list.map(async (a) => {
+    if (!a.deviceId) {
+      a.deviceName = "-";
+      return;
+    }
+
+    // 先用缓存
+    if (deviceNameCache.has(a.deviceId)) {
+      a.deviceName = deviceNameCache.get(a.deviceId);
+      return;
+    }
+
+    // 没有缓存就请求设备接口
+    try {
+      const device = await getDevice(a.deviceId);
+      const name = device?.name || "-";
+      a.deviceName = name;
+      deviceNameCache.set(a.deviceId, name);
+    } catch (e) {
+      a.deviceName = "-";
+    }
+  });
+
+  await Promise.all(tasks);
+
+  // 强制触发一次更新（避免偶发不刷新）
+  await nextTick();
+  alarmList.value = [...list];
+};
+
 const loadAlarms = async () => {
   try {
-    alarmList.value = await listAlarms();
+    const list = await listAlarms();
+    alarmList.value = list;
+    await fillDeviceNames(alarmList.value);
   } catch (err) {
     console.error(err);
   }
@@ -78,7 +119,10 @@ const queryBySn = async () => {
     return;
   }
   try {
-    alarmList.value = await listAlarmsBySn(sn.value);
+    const list = await listAlarmsBySn(sn.value);
+    alarmList.value = list;
+    await fillDeviceNames(alarmList.value);
+
     if (alarmList.value.length === 0) {
       ElMessage.info("未查询到告警记录");
     }
@@ -93,7 +137,10 @@ const queryByDeviceId = async () => {
     return;
   }
   try {
-    alarmList.value = await listAlarmsByDevice(deviceId.value);
+    const list = await listAlarmsByDevice(deviceId.value);
+    alarmList.value = list;
+    await fillDeviceNames(alarmList.value);
+
     if (alarmList.value.length === 0) {
       ElMessage.info("未查询到告警记录");
     }

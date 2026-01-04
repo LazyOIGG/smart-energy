@@ -1,7 +1,6 @@
 import {createApp} from 'vue'
 import App from './App.vue'
 import router from './router'
-import common from './utils/common'
 import request from './utils/request'
 import ElementPlus from 'element-plus'
 import 'uno.css'
@@ -17,7 +16,6 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
 app.config.globalProperties.$axios = request
 
 app.use(router)
-app.use(common)
 app.use(ElementPlus)
 
 app.mount('#app')

@@ -49,8 +49,7 @@ const reset = () => {
 
 const formatTime = (t) => {
   if (!t) return "";
-  // t 可能是 "2025-01-01T12:30:00"
-  return t.replace("T", " ").slice(0, 16); // 显示到分钟
+  return t.replace("T", " ").slice(11, 19);
 };
 
 const loadChart = async () => {
